@@ -16,7 +16,7 @@ Aplicação web em grupo que conecta três peças:
 | Gregory Guths | Modelo de dados, integração com a API gwent.one, CRUD e painel analítico |
 | Renan Franco Ramos | Interface e experiência do usuário, catálogo, busca e filtros, responsividade, testes HTTP e documentação |
 
-> **Nota sobre o histórico:** os commits deste branch foram reconstruídos em 07/12/2026 a partir dos arquivos atuais e das contribuições relatadas pela equipe. As datas dos commits indicam a reconstrução, não as datas originais de implementação.
+> **Sobre o histórico de commits:** ele foi reestruturado em commits menores para facilitar a visualização do desenvolvimento e reconhecer as contribuições de cada integrante. Esta organização foi feita posteriormente, com base nos arquivos atuais e nos relatos da equipe; as datas indicam a reconstrução, não as datas originais de implementação.
 
 ## Tecnologias
 
