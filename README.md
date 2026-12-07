@@ -193,3 +193,14 @@ A senha **nunca** vai para o código publicado: o site pede usuário e senha num
 
 Nenhum backend hospedado foi configurado neste trabalho, então o site público hoje abre **sem banco**.
 
+## Usando a aplicação
+
+1. Abra **http://localhost:3000**.
+2. Em **Cartas a importar**, escolha a quantidade (30 a 300; padrão 42) e clique em **Importar da API**.
+3. Use a busca (nome ou categoria, sem diferenciar acentos), os filtros de facção, tipo e raridade, **Só favoritas** e a ordenação.
+4. **+ Nova carta** abre o formulário de cadastro. **Editar** abre o mesmo formulário com a carta carregada do banco. A estrela marca ou desmarca a favorita. **Excluir** pede confirmação.
+
+O formulário valida: nome com pelo menos 2 caracteres; facção, tipo e raridade obrigatórios; poder inteiro de 0 a 99; provisões de 0 a 30; armadura de 0 a 99; nota de 0 a 10; URL da imagem `http(s)`; e ID gwent.one inteiro e sem repetir outra carta.
+
+Toda operação mostra carregamento, sucesso ou erro com o status HTTP (por exemplo, `Não encontrado (HTTP 404)`), e em seguida recarrega a lista e recalcula o painel.
+
