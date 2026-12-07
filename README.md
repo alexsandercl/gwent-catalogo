@@ -342,3 +342,30 @@ Cartas cadastradas pelo formulário recebem `fonte: { "site": "cadastro manual d
 | Objeto/lista embutida | `fonte` (objeto), `categorias` (lista), `habilidades` (lista de objetos) |
 | Campos da equipe | `favorito_equipe`, `nota` |
 
+## Testes
+
+Todas as requisições usam **Basic Auth `admin` / `secret`**.
+
+| Teste | Método | URL | Body | Esperado |
+|---|---|---|---|---|
+| A — criar banco | `PUT` | `/gwent` | `{}` | `201` (`200` se já existir) |
+| B — criar coleção | `PUT` | `/gwent/cartas` | vazio | `201` (`200` se já existir) |
+| C — inserir carta | `POST` | `/gwent/cartas` | `dados/carta-modelo.json` | `201` + `Location` |
+| D — listar cartas | `GET` | `/gwent/cartas?pagesize=100` | vazio | `200` |
+| E — buscar por id | `GET` | URL do `Location` de C | vazio | `200` |
+| F — substituir | `PUT` | URL de C | carta com `poder` 4 e `nota` 8 | `200` |
+| G — alteração parcial | `PATCH` | URL de C | `{"favorito_equipe": false}` | `200` |
+| H — conferir F e G | `GET` | URL de C | vazio | `200`, com poder 4, nota 8, favorito `false` e o nome preservado |
+| I — excluir | `DELETE` | URL de C | vazio | `204` |
+| J — conferir exclusão | `GET` | URL de C | vazio | `404` |
+
+Os testes E–J usam **somente o documento criado no teste C** e o excluem no final, então não alteram nem apagam cartas já existentes no banco.
+
+**curl (PowerShell)** — mostra cada status e termina com "Todos os testes passaram." (código de saída 0) ou com o número de falhas:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File testes\executar-testes.ps1
+```
+
+**Postman/Insomnia:** importe `testes/gwent.postman_collection.json` e rode na ordem A → J. A autenticação já vem configurada, o teste C guarda a URL do documento na variável `cartaUrl`, e cada requisição verifica o status esperado.
+
