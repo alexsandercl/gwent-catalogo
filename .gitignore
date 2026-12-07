@@ -2,5 +2,8 @@
 ambiente-local/bin/
 ambiente-local/logs/
 
+# Configuracao local do frontend (copie de config.local.example.js)
+frontend/js/config.local.js
+
 # Gerado pelo workflow do GitHub Pages
 frontend/js/config.producao.js

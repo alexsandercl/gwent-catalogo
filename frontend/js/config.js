@@ -1,6 +1,6 @@
 // Configuracao do frontend: valores padrao + um arquivo por ambiente.
 //  - Desenvolvimento (localhost, Docker ou ambiente-local): js/config.local.js, com o RESTHeart local e as
-//    credenciais academicas. Esse arquivo NAO vai para o GitHub Pages: o workflow o remove antes da publicacao.
+//    opcoes locais. O arquivo e ignorado pelo Git e removido do artefato pelo workflow como protecao extra.
 //  - GitHub Pages: js/config.producao.js, gerado pelo workflow a partir da variavel BACKEND_URL do repositorio.
 //    Ele nunca contem senha: no site publicado o usuario digita o login quando o banco pede.
 //    Sem BACKEND_URL, apiBanco fica null e o site publicado abre sem banco (import e CRUD indisponiveis).
