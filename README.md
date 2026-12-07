@@ -273,3 +273,72 @@ Base: `http://localhost:8080/gwent/cartas` · Basic Auth `admin` / `secret` · c
 - `_id` e `_etag` nunca são enviados no corpo: eles são controlados pelo banco.
 - Erros tratados explicitamente: falha de conexão, 400, 401, 404, 409, 412, 500 e outros. A mensagem mostra o status e o detalhe devolvido pelo RESTHeart.
 
+## Painel
+
+Calculado no navegador a partir de **todos os documentos do banco** (`frontend/js/painel.js`). Ele é recalculado depois de toda importação, cadastro, edição, favorito ou exclusão.
+
+| Item | Conteúdo |
+|---|---|
+| 6 indicadores | total de cartas, poder médio (só unidades), maior poder (com o nome da carta), % de favoritas, provisão média, nota média da equipe |
+| Gráfico de barras | cartas por facção |
+| Gráfico de rosca | cartas por raridade (com percentuais) |
+| Ranking | Top 5 por poder (empate: mais provisões, depois nome) |
+| Agrupamento | cartas por categoria (Humano, Guerreiro, Mago...) com contagens |
+
+Valores ausentes são ignorados nas médias, e listas vazias mostram "—" ou "Sem dados", sem `NaN`.
+
+### Conclusão possível a partir do painel
+
+Com as 42 cartas importadas (6 por facção), o painel e os filtros mostram que **o custo das cartas cresce muito mais do que o poder**. As lendárias custam em média **10,9 provisões**, contra **4,2** das comuns, mas o poder médio das unidades lendárias é só **5,2**, contra **3,6** das comuns. Em média, uma lendária custa 2,6 vezes mais provisões que uma comum e tem só cerca de 1,4 vez o poder. Ou seja, no Gwent o valor das cartas raras está nas **habilidades**, e não no poder bruto, o que se confirma ao filtrar por "Lendária" e ler as habilidades. *(Números do banco em 07/11/2026; eles mudam conforme a equipe importa ou edita cartas.)*
+
+## Modelo do documento JSON
+
+Arquivo de referência: [`dados/carta-modelo.json`](dados/carta-modelo.json) (ID 112102, conferido no gwent.one). Um documento real gravado pela importação:
+
+```json
+{
+  "id_gwent_one": 113313,
+  "nome": "An Craite: Clamante",
+  "faccao": "Skellige",
+  "tipo": "Unidade",
+  "cor": "Bronze",
+  "raridade": "Comum",
+  "conjunto": "Jogo Base",
+  "poder": 4,
+  "provisoes": 4,
+  "armadura": 0,
+  "categorias": ["Humano", "Guerreiro"],
+  "habilidades": [
+    { "palavra_chave": "Sede de Sangue 1", "efeito": "no fim do seu turno, reforça em 1 a si." }
+  ],
+  "artista": "Nemanja Stankovic",
+  "citacao": "Qualquer homem, mulher e criança em Skellige consegue cortar um inimigo com um machado. Mas só um grupo seleto consegue cortar as orelhas do inimigo com um grito de fúria.",
+  "imagem": "https://gwent.one/image/gwent/assets/card/art/low/1062.jpg",
+  "fonte": {
+    "site": "gwent.one",
+    "url": "https://gwent.one/en/card/113313",
+    "api": "https://api.gwent.one/?key=data&language=pt&id=113313",
+    "versao_jogo": "14.10.0",
+    "importado_em": "2026-11-07T21:13:17.663Z"
+  },
+  "data_cadastro": "2026-11-07T21:13:17.663Z",
+  "favorito_equipe": false,
+  "nota": null
+}
+```
+
+**Dados embutidos:**
+- `categorias` é uma **lista** de textos (as raças ou grupos da carta), usada na busca e no agrupamento do painel.
+- `habilidades` é uma **lista de objetos**: cada habilidade separa a palavra-chave do jogo (Mobilização, Ordem, Sede de Sangue 1...) do efeito.
+- `fonte` é um **objeto** que guarda a origem e a data da importação, para rastrear de onde veio cada carta.
+
+Cartas cadastradas pelo formulário recebem `fonte: { "site": "cadastro manual da equipe" }`. Cartas editadas ganham `data_atualizacao`.
+
+| Requisito | Atendido por |
+|---|---|
+| ≥ 6 campos | 19 campos na carta importada |
+| Campo numérico | `poder`, `provisoes`, `armadura`, `nota`, `id_gwent_one` |
+| Data ISO 8601 | `data_cadastro`, `fonte.importado_em`, `data_atualizacao` |
+| Objeto/lista embutida | `fonte` (objeto), `categorias` (lista), `habilidades` (lista de objetos) |
+| Campos da equipe | `favorito_equipe`, `nota` |
+
