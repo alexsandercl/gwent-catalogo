@@ -204,3 +204,55 @@ O formulário valida: nome com pelo menos 2 caracteres; facção, tipo e raridad
 
 Toda operação mostra carregamento, sucesso ou erro com o status HTTP (por exemplo, `Não encontrado (HTTP 404)`), e em seguida recarrega a lista e recalcula o painel.
 
+## Importação da API pública
+
+**Endpoint** (documentado em https://api.gwent.one/):
+
+```
+GET https://api.gwent.one/?key=data&language=pt
+```
+
+Resposta real (versão do jogo 14.10.0, 1381 cartas, cerca de 1,7 MB), resumida:
+
+```json
+{
+  "request": { "status": 200, "message": "1381 rows returned", "REQUEST": { "language": "pt", "version": "14.10.0" } },
+  "response": {
+    "0": {
+      "id": { "card": 112101, "art": 1007, "audio": 1207 },
+      "attributes": { "set": "BaseSet", "type": "Unit", "color": "Gold", "rarity": "Legendary", "faction": "Neutral",
+                      "power": 6, "provision": 9, "armor": 0, "reach": 0, "artist": "...", "factionSecondary": "" },
+      "name": "Ciri", "category": "Bruxo",
+      "ability": "...", "ability_html": "<span class=\"keyword deploy\">Mobilização</span>: ...",
+      "keyword_html": "...", "flavor": "..."
+    },
+    "1": { "...": "..." }
+  }
+}
+```
+
+**Como a importação funciona** (`frontend/js/importador.js`):
+
+1. Um único `GET` busca a lista completa em português. Se a API estiver fora do ar, responder erro HTTP ou mudar de formato, a tela mostra a mensagem e **nada é gravado**.
+2. As cartas do conjunto `NonOwnable` (fichas criadas durante a partida, que não são colecionáveis) são descartadas.
+3. A quantidade pedida é dividida igualmente entre as 7 facções. Dentro de cada facção, as cartas são escolhidas espalhadas pela lista ordenada por id, para misturar conjuntos e raridades. A escolha é determinística: a mesma quantidade sempre seleciona as mesmas cartas.
+4. Antes de gravar, o importador lê o banco (`GET /gwent/cartas?pagesize=100`, todas as páginas) e monta o conjunto de `id_gwent_one` existentes. **Cartas que já existem são ignoradas**, o que preserva as edições da equipe e evita duplicatas em importações repetidas.
+5. Cada carta nova é gravada com `POST /gwent/cartas`, com barra de progresso. No final aparece o resumo (novas, já existentes, erros).
+
+**Mapeamento** — só campos que existem na resposta, mais os campos da equipe:
+
+| Campo no banco | Origem na API |
+|---|---|
+| `id_gwent_one` | `id.card` |
+| `nome` | `name` |
+| `faccao`, `faccao_secundaria` | `attributes.faction`, `attributes.factionSecondary` (traduzidos: `Monster` → Monstros, `Northern Realms` → Reinos do Norte...) |
+| `tipo`, `cor`, `raridade`, `conjunto` | `attributes.type`, `color`, `rarity`, `set` (traduzidos; `BaseSet` → Jogo Base) |
+| `poder`, `provisoes`, `armadura` | `attributes.power`, `provision`, `armor` |
+| `categorias` | `category`, separada por vírgula |
+| `habilidades` | `ability_html`, uma linha por habilidade: a palavra-chave destacada vira `palavra_chave` e o resto vira `efeito` |
+| `artista`, `citacao` | `attributes.artist`, `flavor` |
+| `imagem` | `https://gwent.one/image/gwent/assets/card/art/low/{id.art}.jpg`, o mesmo endereço usado nas páginas do gwent.one |
+| `fonte` | site, URL da carta, URL da API, versão do jogo, data da importação |
+| `data_cadastro` | data e hora da importação (ISO 8601) |
+| `favorito_equipe`, `nota` | campos da equipe (começam `false` e `null`) |
+
