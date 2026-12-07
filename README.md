@@ -369,3 +369,55 @@ powershell -ExecutionPolicy Bypass -File testes\executar-testes.ps1
 
 **Postman/Insomnia:** importe `testes/gwent.postman_collection.json` e rode na ordem A → J. A autenticação já vem configurada, o teste C guarda a URL do documento na variável `cartaUrl`, e cada requisição verifica o status esperado.
 
+## Resultados reais dos testes
+
+### CRUD completo (07/11/2026)
+
+`testes/executar-testes.ps1`, no ambiente local sem Docker (MongoDB 9.0.4 + RESTHeart 9.12.1), com 44 cartas no banco:
+
+| Teste | Obtido |
+|---|---|
+| A, B | **200** (banco e coleção já existiam) |
+| C | **201**, com `Location` |
+| D | **200** |
+| E | **200**, com `id_gwent_one` 112102 |
+| F | **200** |
+| G | **200** |
+| H | **200**: poder 4, nota 8, `favorito_equipe` `false`, nome preservado |
+| I | **204** |
+| J | **404** |
+
+Resultado: "Todos os testes passaram." O banco tinha 44 cartas antes e depois, sem resíduo dos testes. A coleção do Postman foi validada como JSON, mas **não foi executada no Postman** porque ele não estava instalado na máquina de testes. Ela faz as mesmas requisições do script.
+
+### Aplicação no navegador (07/11/2026)
+
+Verificado no navegador, com `http://localhost:3000`:
+- importação de 42 cartas reais (de 1381 da API): 42 gravadas; **repetir a importação gravou 0 e manteve o total**;
+- busca por categoria ("bruxo" → 3 cartas); filtro de facção combinado com busca por nome;
+- favorito (PATCH): estrela ativa e painel de 2 para 3 favoritas;
+- edição (GET por id + PUT): validação bloqueou nome vazio, poder 150, nota 11 e URL `ftp://`; salvar com dados válidos atualizou a carta e a nota média do painel, mantendo `fonte`, `artista` e `data_cadastro`;
+- cadastro (POST): ID gwent.one repetido foi bloqueado; cadastro válido subiu o total de 44 para 45;
+- exclusão (DELETE): **Cancelar** manteve a carta e **Excluir** removeu (total de 45 para 44);
+- erros: com o RESTHeart desligado, aparece a mensagem de conexão e o botão "Tentar novamente", que recupera a tela depois de religar; 404 e 500 aparecem com status e detalhe;
+- celular (375 px de largura): sem rolagem horizontal, com painel, cartões e formulário empilhados.
+
+### Checkpoint de 26/10 (25/10/2026)
+
+Com o banco vazio: **A 201, B 201, C 201, D 200**. Verificações extras: `GET /` sem autenticação → `401`; com `admin:secret` → `["gwent", "restheart"]` (ou seja, `gwent` é um **banco**).
+
+### Por que os testes não rodaram no Docker
+
+O `docker-compose.yml` (incluindo o serviço `frontend`) está pronto, mas **não pôde ser executado** na máquina de testes. Nela foram instalados o WSL 2 e o Docker Desktop 4.96.3, e o hypervisor foi ativado (`hypervisorlaunchtype auto`). Mesmo assim, o Windows instalado é uma versão modificada (XOS) da qual foram removidos arquivos da "Plataforma de Máquina Virtual" (`vmcompute.exe`, `vmwp.exe`, `vmchipset.dll`). Sem eles, o WSL 2 não cria a VM e o Docker Desktop responde `Virtual Machine Platform not enabled / No virtualization available`. Por isso, todos os testes foram feitos com a alternativa local, que usa as mesmas portas, a mesma configuração do RESTHeart e os mesmos arquivos do frontend. Em um computador com Docker funcionando, basta `docker compose up -d` e abrir `http://localhost:3000`.
+
+## Uso de ferramentas de IA
+
+A equipe usou o **Claude Code (Anthropic)** como assistente de programação durante o trabalho:
+
+- **Ambiente:** diagnóstico de por que o Docker não rodava no Windows XOS e montagem da alternativa sem Docker (download dos binários oficiais, scripts `iniciar.ps1`, `parar.ps1` e `servidor-frontend.ps1`).
+- **Configuração do RESTHeart:** leitura da configuração padrão da versão 9, que mostrou que `MONGO_URI` não é usada e que o mount padrão precisava ser alterado.
+- **API pública:** leitura da documentação de api.gwent.one e análise da resposta real (formato, campos, valores), usada para definir o mapeamento.
+- **Código:** escrita do frontend (`frontend/`), do importador, do painel, do `docker-compose.yml` e dos testes (`testes/`).
+- **Publicação:** workflow do GitHub Pages, separação da configuração local (com senha) da publicada e simulação do site em `/gwent-catalogo/`.
+- **Testes e documentação:** execução dos testes HTTP, testes da interface no navegador (inclusive na largura de celular) e redação deste README.
+
+Todas as respostas da API e todos os resultados de teste registrados aqui vêm de execuções reais, e não de exemplos inventados.
