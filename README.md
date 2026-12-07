@@ -79,3 +79,25 @@ Navegador (http://localhost:3000)
 - O painel e a listagem leem **sempre do banco**. A API pública só é chamada na importação.
 - Toda criação, edição e exclusão acontece no banco local. A gwent.one é somente leitura.
 
+## Containers e portas
+
+| Serviço | Imagem | Porta | Observação |
+|---|---|---|---|
+| `mongodb` | `mongo:latest` | 27017 | dados persistidos no volume `mongo-data` |
+| `restheart` | `softinstigate/restheart:latest` | 8080 | só sobe depois que o MongoDB responde ao healthcheck (`depends_on: service_healthy`) |
+| `frontend` | `nginx:alpine` | 3000 | serve a pasta `frontend/` (montada só para leitura) |
+
+### Configuração do RESTHeart (diferenças em relação ao enunciado)
+
+Conferido na configuração padrão do RESTHeart 9 (`restheart-default-config.yml` do repositório oficial) e no log de inicialização da versão 9.12.1:
+
+1. **`MONGO_URI` não é lida pelo RESTHeart 9.** A conexão é configurada pela variável `RHO` (RESTHeart Overrides): `/mclient/connection-string->"mongodb://mongodb:27017"`, onde `mongodb` é o nome do serviço na rede do Docker Compose. `MONGO_URI` foi mantida no compose apenas por compatibilidade com o enunciado.
+2. **Mount padrão.** No RESTHeart 9, o padrão é `mongo-mounts: [{what: /restheart, where: /}]`. Assim, `PUT /gwent` criaria uma *coleção* `gwent` dentro do banco `restheart`, e não um banco. Para que `/gwent` seja o banco `gwent`, o compose sobrescreve: `/mongo/mongo-mounts[1]->{"what":"*","where":"/"}`.
+3. `/http-listener/host->"0.0.0.0"` permite acessar a API de fora do container.
+
+## Autenticação (ambiente acadêmico local)
+
+Basic Auth — usuário **`admin`**, senha **`secret`**. É o usuário que o RESTHeart 9 cria por padrão (`create-user: true`, papel `admin`, que é o `root-role` do autorizador).
+
+> **Somente para uso acadêmico local.** `frontend/js/config.local.js` não é versionado; crie-o copiando `frontend/js/config.local.example.js`. Com `usuario` e `senha` nulos, o frontend solicita o login numa janela e o mantém só naquela aba. No site publicado, o usuário também digita o login, que fica guardado só naquela aba. Para produção ainda seria preciso um usuário com permissões mínimas, HTTPS e, de preferência, autenticação por token.
+
