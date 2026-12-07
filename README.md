@@ -256,3 +256,20 @@ Resposta real (versão do jogo 14.10.0, 1381 cartas, cerca de 1,7 MB), resumida:
 | `data_cadastro` | data e hora da importação (ISO 8601) |
 | `favorito_equipe`, `nota` | campos da equipe (começam `false` e `null`) |
 
+## Endpoints do banco e métodos HTTP
+
+Base: `http://localhost:8080/gwent/cartas` · Basic Auth `admin` / `secret` · corpo `application/json`.
+
+| Método | URL | Uso na aplicação | Sucesso |
+|---|---|---|---|
+| `GET` | `/gwent/cartas?pagesize=100&page=N` | listar todas as cartas (lista, filtros e painel) | 200 |
+| `GET` | `/gwent/cartas/{id}` | carregar a versão atual da carta ao abrir **Editar** | 200 |
+| `POST` | `/gwent/cartas` | importar da API e cadastrar pelo formulário | 201 |
+| `PUT` | `/gwent/cartas/{id}` | salvar o formulário de edição (substitui o documento inteiro, mantendo campos que não aparecem no formulário, como `fonte` e `artista`) | 200 |
+| `PATCH` | `/gwent/cartas/{id}` | marcar ou desmarcar favorita (`{"favorito_equipe": true}`) | 200 |
+| `DELETE` | `/gwent/cartas/{id}` | excluir, depois de confirmação | 204 |
+
+- `{id}` é o `_id` gerado pelo MongoDB. O RESTHeart o devolve como `{"$oid": "..."}`, e o frontend converte isso para o texto usado na URL.
+- `_id` e `_etag` nunca são enviados no corpo: eles são controlados pelo banco.
+- Erros tratados explicitamente: falha de conexão, 400, 401, 404, 409, 412, 500 e outros. A mensagem mostra o status e o detalhe devolvido pelo RESTHeart.
+
