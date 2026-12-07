@@ -27,3 +27,42 @@ Aplicação web em grupo que conecta três peças:
 - nginx (`nginx:alpine`) para servir o frontend no Docker
 - Postman ou Insomnia (coleção em `testes/`) e `curl`
 
+## Estrutura
+
+```
+gwent-catalogo/
+├── .github/
+│   └── workflows/
+│       └── deploy.yml                  # publica somente frontend/ no GitHub Pages
+├── .gitignore                          # ignora binários, logs e configuração de produção gerada
+├── docker-compose.yml                  # MongoDB + RESTHeart + frontend (nginx)
+├── ambiente-local/                     # alternativa sem Docker (Windows)
+│   ├── iniciar.ps1                     # inicia MongoDB, RESTHeart e servidor do frontend
+│   ├── parar.ps1
+│   ├── servidor-frontend.ps1           # servidor estático para frontend/
+│   ├── bin/                            # executáveis baixados localmente; não versionados
+│   └── logs/                           # logs locais; gerados durante a execução
+├── dados/
+│   └── carta-modelo.json               # documento de referência para testes e cadastro
+├── frontend/                           # interface web (http://localhost:3000 e GitHub Pages)
+│   ├── index.html
+│   ├── css/
+│   │   └── estilos.css
+│   └── js/
+│       ├── config.js                   # carrega a configuração conforme o ambiente
+│       ├── config.local.example.js     # exemplo sem credenciais para configuração local
+│       ├── config.local.js             # cópia local ignorada pelo Git; não publicada
+│       ├── config.producao.js          # gerado pelo workflow; ignorado pelo Git
+│       ├── api.js                      # operações HTTP no RESTHeart e tratamento de erros
+│       ├── importador.js               # importa e mapeia cartas da API gwent.one
+│       ├── painel.js                   # indicadores, gráficos, ranking e agrupamento
+│       ├── app.js                      # listagem, busca, filtros, formulário e ações
+│       └── util.js
+├── testes/
+│   ├── executar-testes.ps1             # testes HTTP via curl (Windows/PowerShell)
+│   └── gwent.postman_collection.json   # coleção de testes para Postman/Insomnia
+└── README.md
+```
+
+`ambiente-local/bin/`, `ambiente-local/logs/` e `frontend/js/config.local.js` são itens locais ignorados pelo Git. Para criar a configuração local, copie `frontend/js/config.local.example.js` para `frontend/js/config.local.js`. O workflow também remove esse arquivo antes da publicação e gera `frontend/js/config.producao.js` no ambiente do GitHub Actions; o arquivo gerado não é versionado.
+
