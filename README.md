@@ -101,3 +101,39 @@ Basic Auth — usuário **`admin`**, senha **`secret`**. É o usuário que o RES
 
 > **Somente para uso acadêmico local.** `frontend/js/config.local.js` não é versionado; crie-o copiando `frontend/js/config.local.example.js`. Com `usuario` e `senha` nulos, o frontend solicita o login numa janela e o mantém só naquela aba. No site publicado, o usuário também digita o login, que fica guardado só naquela aba. Para produção ainda seria preciso um usuário com permissões mínimas, HTTPS e, de preferência, autenticação por token.
 
+## Como iniciar e parar
+
+### Configurar o frontend local (uma vez)
+
+Copie o exemplo de configuração antes de abrir o frontend. As credenciais serão solicitadas na janela de login:
+
+```powershell
+Copy-Item frontend\js\config.local.example.js frontend\js\config.local.js
+```
+
+### Com Docker (forma oficial)
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+Abra **http://localhost:3000**. Para parar: `docker compose down` (os dados continuam no volume; `docker compose down -v` apaga o volume).
+
+### Sem Docker (Windows)
+
+Usado na máquina de desenvolvimento, onde o Docker não roda (veja "Por que os testes não rodaram no Docker"). Sobe os mesmos serviços, nas mesmas portas e com a mesma configuração do `docker-compose.yml`:
+
+| Processo | Origem | Porta |
+|---|---|---|
+| `mongod.exe` | MongoDB Community 9.0.4, zip oficial (`fastdl.mongodb.org`, SHA-256 conferido) | 27017 |
+| `restheart.exe` | RESTHeart 9.12.1, executável nativo oficial (`restheart-windows-amd64.exe` do GitHub da SoftInstigate). Não precisa de Java | 8080 |
+| `servidor-frontend.ps1` | servidor estático em PowerShell (faz o papel do nginx) | 3000 |
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ambiente-local\iniciar.ps1
+powershell -ExecutionPolicy Bypass -File ambiente-local\parar.ps1
+```
+
+Os executáveis não estão no repositório (pasta `ambiente-local/bin/`, no `.gitignore`). Quem clonar precisa baixá-los das origens acima. Os dados do MongoDB ficam em `%LOCALAPPDATA%\GwentCatalogo\dados-mongo`, um caminho curto, porque o MongoDB (WiredTiger) falhou com `No such file or directory` quando a pasta de dados estava dentro de um caminho muito longo. Os logs ficam em `ambiente-local\logs\`.
+
