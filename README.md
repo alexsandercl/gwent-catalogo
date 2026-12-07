@@ -66,3 +66,16 @@ gwent-catalogo/
 
 `ambiente-local/bin/`, `ambiente-local/logs/` e `frontend/js/config.local.js` são itens locais ignorados pelo Git. Para criar a configuração local, copie `frontend/js/config.local.example.js` para `frontend/js/config.local.js`. O workflow também remove esse arquivo antes da publicação e gera `frontend/js/config.producao.js` no ambiente do GitHub Actions; o arquivo gerado não é versionado.
 
+## Como funciona
+
+```
+Navegador (http://localhost:3000)
+ ├── GET  https://api.gwent.one/?key=data&language=pt  → só quando o usuário clica em "Importar da API"
+ └── GET/POST/PUT/PATCH/DELETE http://localhost:8080/gwent/cartas  (RESTHeart → MongoDB)
+```
+
+- O frontend é só um conjunto de arquivos estáticos. Ele **não tem proxy**: o navegador chama o RESTHeart direto.
+- **CORS:** o RESTHeart 9 já responde com `Access-Control-Allow-Origin` para origens `http://localhost:*` e libera `Authorization`, `PUT`, `PATCH` e `DELETE` (conferido com uma requisição `OPTIONS`). A API gwent.one responde com `Access-Control-Allow-Origin: *`. Por isso nenhuma configuração extra foi necessária. Abra a aplicação por `http://localhost:3000`, e não por `127.0.0.1`, porque a liberação do RESTHeart vale para `localhost`.
+- O painel e a listagem leem **sempre do banco**. A API pública só é chamada na importação.
+- Toda criação, edição e exclusão acontece no banco local. A gwent.one é somente leitura.
+
